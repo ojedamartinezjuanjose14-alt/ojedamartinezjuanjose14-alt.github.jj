@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>👾 MEGA PIXEL MATH QUEST: OPERACIÓN GALAXIA 👾</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            --bg-color: #0b0914;
+            --panel-color: #1a1530;
+            --border-color: #3d316a;
+            --text-accent: #00ffcc;
+            --bubble-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            image-rendering: pixelated;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 5px;
+            overflow: hidden;
+        }
+
+        /* CONTENEDOR FLUIDO Y ADAPTABLE (RESPONSIVO) */
+        .game-container {
+            width: 100%;
+            max-width: 920px;
+            background: var(--panel-color);
+            border: 4px solid var(--border-color);
+            box-shadow: 0 0 15px rgba(61, 49, 106, 0.4);
+            padding: 10px;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-height: 98vh;
+        }
+
+        /* HUD adaptado para pantallas estrechas */
+        .hud {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #090712;
+            border: 3px solid #000;
+            padding: 8px;
+            margin-bottom: 8px;
+            color: #ff3b7a;
+            font-size: 8px;
+            text-shadow: 1px 1px #000;
+        }
+
+        .hud div {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Barra de Temporizador */
+        .timer-bar-container {
+            width: 100%;
+            height: 12px;
+            background: #1a1015;
+            border: 3px solid #000;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: #00ffcc;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.4);
+            transition: width 0.2s linear;
+        }
+
+        /* Línea de tiempo con scroll táctil */
+        .timeline-scroll-container {
+            background: #090712;
+            border: 3px solid #000;
+            padding: 6px;
+            margin-bottom: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .timeline-wrapper {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            padding: 10px 0;
+        }
+
+        .timeline-line-back {
+            position: absolute;
+            top: 50%;
+            left: 15px;
+            right: 15px;
+            height: 4px;
+            background: #2b214a;
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .timeline-node {
+            position: relative;
+            z-index: 2;
+            width: 32px;
+            height: 32px;
+            background: #161224;
+            border: 2px solid #36295e;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: #555;
+            border-radius: 4px;
+        }
+
+        .timeline-node.cleared { background: #00aa66; border-color: #00ffcc; color: #fff; }
+        .timeline-node.current { background: #ff3b7a; border-color: #fff; color: #fff; transform: scale(1.1); box-shadow: 0 0 8px #ff3b7a; }
+
+        .node-label { position: absolute; top: -12px; font-size: 5px; color: #676182; }
+        .timeline-node.current .node-label { color: var(--text-accent); }
+
+        /* Área de Renderizado Canvas Adaptable */
+        .view-screen {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            background: #111424;
+            border: 3px solid #000;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* GLOBO DE DIÁLOGO ESTILO RPG RESTAURADO DEL PRIMER CÓDIGO */
+        .dialogue-bubble {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 110px;
+            background: var(--bubble-bg);
+            border: 4px solid #000;
+            border-radius: 8px;
+            padding: 12px;
+            color: #000;
+            font-size: 8px;
+            line-height: 1.6;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+            display: none;
+            z-index: 10;
+        }
+
+        .dialogue-bubble::after {
+            content: '';
+            position: absolute;
+            right: -16px;
+            top: 25px;
+            border-width: 8px 0 8px 16px;
+            border-style: solid;
+            border-color: transparent transparent transparent #000;
+        }
+        .dialogue-bubble::before {
+            content: '';
+            position: absolute;
+            right: -10px;
+            top: 27px;
+            border-width: 6px 0 6px 12px;
+            border-style: solid;
+            border-color: transparent transparent transparent var(--bubble-bg);
+            z-index: 11;
+        }
+
+        .hint-text {
+            color: #d46a00;
+            margin-top: 6px;
+            font-size: 7px;
+            display: block;
+            border-top: 2px dashed #ccc;
+            padding-top: 4px;
+        }
+
+        /* Botonera de Opciones Cómoda para Dedos */
+        .input-area {
+            background: #090712;
+            border: 3px solid #000;
+            padding: 8px;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .opt-btn {
+            background: #1b162e;
+            border: 3px solid var(--border-color);
+            color: #fff;
+            padding: 12px 6px;
+            font-family: inherit;
+            font-size: 9px;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 4px;
+            box-shadow: inset -3px -3px 0 rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .opt-btn:active {
+            background: #251e3e;
+            border-color: var(--text-accent);
+        }
+
+        /* Overlays / Pantallas de Carga y Selección */
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #090712;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .game-logo-box {
+            border: 3px solid #00ffcc;
+            padding: 10px;
+            background: #1a1530;
+            margin-bottom: 15px;
+            width: 90%;
+        }
+
+        .game-title {
+            font-size: 11px;
+            color: #ffaa00;
+            text-shadow: 2px 2px #ff3b7a, 4px 4px #000;
+            line-height: 1.4;
+        }
+
+        .menu-btn {
+            background: #ff3b7a;
+            border: 3px solid #000;
+            color: #fff;
+            font-family: inherit;
+            padding: 12px 20px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 9px;
+            box-shadow: inset -3px -3px 0 #b3003b;
+        }
+
+        .char-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 5px;
+        }
+
+        .char-card {
+            border: 2px solid #3d316a;
+            padding: 8px;
+            background: #110f26;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .char-card.selected {
+            border-color: var(--text-accent);
+            background: #1a233a;
+            box-shadow: 0 0 8px rgba(0, 255, 204, 0.4);
+        }
+
+        .trophy-alert {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%) translateY(150px);
+            background: #ffcc00;
+            color: #000;
+            border: 4px solid #000;
+            padding: 10px;
+            font-size: 8px;
+            text-align: center;
+            z-index: 30;
+            transition: transform 0.4s ease;
+            width: 90%;
+        }
+        .trophy-alert.show { transform: translateX(-50%) translateY(0); }
+
+        /* RESPONSIVIDAD PARA EL GLOBO RPG EN PANTALLAS PEQUEÑAS */
+        @media (max-width: 540px) {
+            .dialogue-bubble {
+                right: 85px;
+                top: 10px;
+                padding: 8px;
+                font-size: 7px;
+                line-height: 1.4;
+            }
+            .dialogue-bubble::after { top: 20px; }
+            .dialogue-bubble::before { top: 22px; }
+        }
+
+        @media (max-width: 480px) {
+            .game-title { font-size: 9px; }
+            .hud { font-size: 7px; padding: 4px; }
+            .opt-btn { font-size: 8px; padding: 10px 4px; }
+            .view-screen { height: 140px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="trophy-banner" class="trophy-alert">
+            🏆 <span id="trophy-text">LOGRO DESBLOQUEADO</span> 🏆
+        </div>
+
+        <div id="start-screen" class="overlay-screen">
+            <div class="game-logo-box">
+                <h1 class="game-title">👾 PIXEL MATH QUEST 👾<br><span style="color:#00ffcc; font-size:8px;">OPERACIÓN GALAXIA</span></h1>
+            </div>
+            <p style="color: #aaa; font-size: 7px; max-width:90%; line-height: 1.5; margin-bottom: 10px;">¡Versión Móvil Responsiva! Explora el espacio, esquiva meteoritos y completa las misiones.</p>
+            <button class="menu-btn" onclick="mostrarSeleccionPersonaje()">INICIAR ARCADE</button>
+        </div>
+
+        <div id="char-screen" class="overlay-screen" style="display: none;">
+            <h2 style="color: var(--text-accent); margin-bottom: 10px; font-size: 10px;">SELECCIONA TU PILOTO</h2>
+            <div class="char-selector">
+                <div class="char-card" id="char-1" onclick="seleccionarHeroe(1)">
+                    <div style="font-size: 18px;">🤖</div>
+                    <h3 style="font-size: 8px; color:#ff3b7a;">ROBO-HÉROE</h3>
+                </div>
+                <div class="char-card" id="char-2" onclick="seleccionarHeroe(2)">
+                    <div style="font-size: 18px;">👩‍🚀</div>
+                    <h3 style="font-size: 8px; color:#ffcc00;">CAZADORA</h3>
+                </div>
+                <div class="char-card" id="char-3" onclick="seleccionarHeroe(3)">
+                    <div style="font-size: 18px;">🧬</div>
+                    <h3 style="font-size: 8px; color:#00ff66;">CIENTÍFICA</h3>
+                </div>
+                <div class="char-card" id="char-4" onclick="seleccionarHeroe(4)">
+                    <div style="font-size: 18px;">👴</div>
+                    <h3 style="font-size: 8px; color:#00aaff;">SABIO ROFEO</h3>
+                </div>
+            </div>
+            <button class="menu-btn" onclick="comenzarAventura()">¡ENTRAR AL PORTAL!</button>
+        </div>
+
+        <div class="hud">
+            <div>🛰️ MATERIA: <span id="bioma-name" style="color:#00ffcc;">...</span></div>
+            <div>⏱️ TIEMPO: <span id="time-val">45</span>s</div>
+            <div>🛡️ ESCUDO: <span id="hp-val">100</span>%</div>
+            <div>⭐ SCORE: <span id="score-val">0</span></div>
+        </div>
+
+        <div class="timer-bar-container">
+            <div id="timer-bar" class="timer-bar-fill"></div>
+        </div>
+
+        <div class="timeline-scroll-container">
+            <div class="timeline-wrapper" id="timeline-wrapper">
+                <div class="timeline-line-back"></div>
+            </div>
+        </div>
+
+        <div class="view-screen">
+            <div id="speech-bubble" class="dialogue-bubble">
+                <span id="speech-text">Conectando comunicador...</span>
+                <span id="hint-bubble" class="hint-text"></span>
+            </div>
+            <canvas id="gameCanvas"></canvas>
+        </div>
+
+        <div class="input-area">
+            <div class="options-container" id="options-box"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- SINTETIZADOR DE AUDIO RETRO ---
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playSound(type) {
+            initAudio(); if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'laser') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+            } else if (type === 'explosion') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(90, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(20, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'next') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(700, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        // --- BANCO DE PREGUNTAS EXTENDIDO (24 NIVELES) ---
+        const misionesBanco = {
+            1: { materia: "MATEMÁTICAS", q: "¿Cuánto es 6 x 4 + 10?", opts: ["34", "24", "40", "30"], ans: "34", hint: "Multiplica 6x4 primero, luego sumas 10." },
+            2: { materia: "MATEMÁTICAS", q: "Si tienes 50 gemas y gastas 15, ¿cuántas te quedan?", opts: ["35", "45", "25", "30"], ans: "35", hint: "Resta simple: 50 menos 15." },
+            3: { materia: "MATEMÁTICAS", q: "¿Qué número romano equivale al número 10?", opts: ["V", "X", "L", "C"], ans: "X", hint: "Tiene forma de una cruz o letra equis." },
+            4: { materia: "MATEMÁTICAS", q: "Un triángulo con sus tres lados iguales se llama...", opts: ["Isósceles", "Escaleno", "Equilátero", "Rectángulo"], ans: "Equilátero", hint: "Empieza por 'Equi-' (igualdad)." },
+            5: { materia: "MATEMÁTICAS", q: "¿Cuánto es la mitad de 150?", opts: ["50", "75", "85", "70"], ans: "75", hint: "Divide 150 en dos partes." },
+            6: { materia: "MATEMÁTICAS", q: "Completa la serie cuántica: 2, 4, 8, 16, ___", opts: ["20", "24", "32", "64"], ans: "32", hint: "Cada número es el doble exacto del anterior." },
+            
+            7: { materia: "INGLÉS", q: "Complete the sentence: 'She ______ a space pilot.'", opts: ["am", "is", "are", "be"], ans: "is", hint: "Verbo To Be para tercera persona (She)." },
+            8: { materia: "INGLÉS", q: "What is the opposite of 'DARK'?", opts: ["Light", "Cold", "Black", "Heavy"], ans: "Light", hint: "Significa luz o claro." },
+            9: { materia: "INGLÉS", q: "How do you say 'Manzana' in English?", opts: ["Pineapple", "Grape", "Apple", "Orange"], ans: "Apple", hint: "Como la marca de teléfonos inteligentes." },
+            10: { materia: "INGLÉS", q: "Complete: 'They ______ soccer every afternoon.'", opts: ["plays", "playing", "play", "played"], ans: "play", hint: "Sujeto plural, verbo en infinitivo regular." },
+            11: { materia: "INGLÉS", q: "What color do you get if you mix RED and BLUE?", opts: ["Green", "Purple", "Orange", "Yellow"], ans: "Purple", hint: "Se traduce como morado o púrpura." },
+            12: { materia: "INGLÉS", q: "Select the past tense of the verb 'GO':", opts: ["Goed", "Went", "Gone", "Going"], ans: "Went", hint: "Es un verbo sumamente irregular." },
+
+            13: { materia: "CIENCIAS", q: "¿Qué gas respiramos los humanos que es vital para la vida?", opts: ["Nitrógeno", "Oxígeno", "Hidrógeno", "CO2"], ans: "Oxígeno", hint: "Lo expulsan los árboles durante el día." },
+            14: { materia: "CIENCIAS", q: "Los seres vivos que comen solo plantas son...", opts: ["Carnívoros", "Herbívoros", "Omnívoros", "Hongos"], ans: "Herbívoros", hint: "Se alimentan de hierba." },
+            15: { materia: "CIENCIAS", q: "¿Cuál es el órgano principal que bombea la sangre?", opts: ["Cerebro", "Pulmón", "Corazón", "Estómago"], ans: "Corazón", hint: "Late en tu pecho." },
+            16: { materia: "CIENCIAS", q: "El agua líquida se congela a la temperatura de...", opts: ["100°C", "50°C", "0°C", "-10°C"], ans: "0°C", hint: "Punto de congelación exacto." },
+            17: { materia: "CIENCIAS", q: "¿Qué planeta del Sistema Solar es llamado el 'Planeta Rojo'?", opts: ["Júpiter", "Marte", "Venus", "Saturno"], ans: "Marte", hint: "Es el cuarto planeta desde el Sol." },
+            18: { materia: "CIENCIAS", q: "La transformación de oruga a mariposa se conoce como:", opts: ["Fotosíntesis", "Metamorfosis", "Evolución", "Mutación"], ans: "Metamorfosis", hint: "Significa cambio completo de forma." },
+
+            19: { materia: "HISTORIA", q: "¿Qué cultura antigua momificaba y tenía faraones?", opts: ["Romanos", "Griegos", "Egipcios", "Mayas"], ans: "Egipcios", hint: "Vivían junto al Río Nilo." },
+            20: { materia: "HISTORIA", q: "¿Qué océano cruzó Colón en 1492 para llegar a América?", opts: ["Pacífico", "Atlántico", "Índico", "Ártico"], ans: "Atlántico", hint: "Separa a Europa de América." },
+            21: { materia: "HISTORIA", q: "¿Qué gran imperio antiguo construyó el Coliseo Romano?", opts: ["Imp. Romano", "Imp. Inca", "Imp. Persa", "Imp. Griego"], ans: "Imp. Romano", hint: "Su capital era la ciudad de Roma." },
+            22: { materia: "HISTORIA", q: "La declaración de la Independencia es una fiesta...", opts: ["Religiosa", "Patria/Nacional", "Familiar", "Escolar"], ans: "Patria/Nacional", hint: "Celebra la soberanía de una nación." },
+            23: { materia: "HISTORIA", q: "¿Qué inventó Gutenberg que permitió imprimir libros rápido?", opts: ["Telescopio", "Brújula", "La Imprenta", "Reloj"], ans: "La Imprenta", hint: "Usaba letras metálicas con tinta." },
+            24: { materia: "HISTORIA", q: "¿Cuál es el continente más grande y poblado del planeta?", opts: ["África", "América", "Asia", "Europa"], ans: "Asia", hint: "Allí se ubican China e India." }
+        };
+
+        let state = {
+            hp: 100, score: 0, level: 1, heroeElegido: 1, tiempo: 45,
+            terminado: false, iniciado: false, intentos: 0
+        };
+        let timerInterval = null;
+        let frame = 0;
+        let laser = { activo: false, xS: 0, yS: 0, xE: 0, yE: 0, f: 0 };
+        let dmgFlash = { activo: false, f: 0 };
+        let partículas = [];
+        let estrellas = [];
+        let meteoritos = [];
+        let enemigo = { x: 40, y: 70, dirY: 1 };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const elTimeBar = document.getElementById('timer-bar');
+        const elOptionsBox = document.getElementById('options-box');
+        const elSpeech = document.getElementById('speech-text');
+        const elHint = document.getElementById('hint-bubble');
+        const bubbleContainer = document.getElementById('speech-bubble');
+
+        const biomasFondos = {
+            1: "#111424", 2: "#241814", 3: "#13261f", 4: "#2b121c"
+        };
+
+        // --- SISTEMA AUTORESPONSIVO CANVAS ---
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            
+            estrellas = [];
+            for (let i = 0; i < 35; i++) {
+                estrellas.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2.5 + 1,
+                    speed: 0.03 + Math.random() * 0.04,
+                    phase: Math.random() * Math.PI
+                });
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function generarLineaTiempo() {
+            const wrapper = document.getElementById('timeline-wrapper');
+            wrapper.innerHTML = '<div class="timeline-line-back"></div>';
+            for (let i = 1; i <= 24; i++) {
+                let node = document.createElement('div');
+                node.className = "timeline-node";
+                node.id = `node-${i}`;
+                let tag = i <= 6 ? "MAT" : i <= 12 ? "ENG" : i <= 18 ? "BIO" : "HIS";
+                if(i === 24) tag = "BOSS";
+                node.innerHTML = `<span class="node-label">${tag}</span>${i < 24 ? i : '🏆'}`;
+                wrapper.appendChild(node);
+            }
+        }
+
+        function actualizarLineaTiempo() {
+            for (let i = 1; i <= 24; i++) {
+                let nodo = document.getElementById(`node-${i}`);
+                if (!nodo) continue;
+                if (i < state.level) nodo.className = "timeline-node cleared";
+                else if (i === state.level) {
+                    nodo.className = "timeline-node current";
+                    nodo.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                } else nodo.className = "timeline-node";
+            }
+        }
+
+        // --- MANEJO DEL RELOJ (45 SEGUNDOS) ---
+        function startTimer() {
+            clearInterval(timerInterval);
+            state.tiempo = 45;
+            actualizarHUD();
+
+            timerInterval = setInterval(() => {
+                if (state.terminado || !state.iniciado) { clearInterval(timerInterval); return; }
+                state.tiempo--;
+                actualizarHUD();
+
+                if (state.tiempo <= 0) {
+                    clearInterval(timerInterval);
+                    manejarTiempoAgotado();
+                }
+            }, 1000);
+        }
+
+        function actualizarHUD() {
+            document.getElementById('hp-val').textContent = state.hp;
+            document.getElementById('score-val').textContent = state.score;
+            document.getElementById('time-val').textContent = state.tiempo;
+
+            let porcentaje = (state.tiempo / 45) * 100;
+            elTimeBar.style.width = `${porcentaje}%`;
+            elTimeBar.style.backgroundColor = state.tiempo > 20 ? "#00ffcc" : state.tiempo > 10 ? "#ffcc00" : "#ff3b7a";
+
+            let m = misionesBanco[state.level];
+            document.getElementById('bioma-name').textContent = m ? m.materia : "FINAL";
+            actualizarLineaTiempo();
+
+            if (state.hp <= 0 && !state.terminado) {
+                state.terminado = true; clearInterval(timerInterval);
+                bubbleContainer.style.display = "block";
+                elSpeech.innerHTML = "❌ ESCUDOS CAÍDOS. Recarga el navegador web para volver a intentar.";
+                elOptionsBox.innerHTML = ""; elHint.textContent = ""; playSound('explosion');
+            }
+        }
+
+        function manejarTiempoAgotado() {
+            state.hp -= 20;
+            dmgFlash = { activo: true, f: 12 };
+            playSound('explosion');
+            actualizarHUD();
+            if (state.hp > 0) {
+                bubbleContainer.style.display = "block";
+                elSpeech.innerHTML = "💥 ¡TIEMPO LIMITADO EXCEDIDO! El sistema sufrió una descarga (-20 HP). ¡Elige una respuesta!";
+                setTimeout(() => { if (!state.terminado) startTimer(); }, 2000);
+            }
+        }
+
+        function mostrarSeleccionPersonaje() {
+            document.getElementById('start-screen').style.display = "none";
+            document.getElementById('char-screen').style.display = "flex";
+            seleccionarHeroe(1);
+            resizeCanvas();
+        }
+        function seleccionarHeroe(id) {
+            state.heroeElegido = id;
+            for(let i=1; i<=4; i++) document.getElementById(`char-${i}`).classList.remove('selected');
+            document.getElementById(`char-${id}`).classList.add('selected');
+        }
+        function comenzarAventura() {
+            document.getElementById('char-screen').style.display = "none";
+            generarLineaTiempo(); state.iniciado = true;
+            cargarMision(); playSound('next');
+        }
+
+        function cargarMision() {
+            if (state.level > 24) {
+                state.terminado = true; clearInterval(timerInterval);
+                bubbleContainer.style.display = "block";
+                elSpeech.innerHTML = "🏆 ¡VICTORIA ABSOLUTA! Conquistaste los 24 mundos académicos. ¡Eres una leyenda espacial!";
+                elOptionsBox.innerHTML = ""; elHint.textContent = ""; return;
+            }
+            state.intentos = 0;
+            bubbleContainer.style.display = "block";
+            
+            let d = misionesBanco[state.level];
+            elSpeech.innerHTML = `<b>[MISIÓN ${state.level}/24]:</b><br>${d.q}`;
+            elHint.textContent = ""; elOptionsBox.innerHTML = "";
+
+            d.opts.forEach(opt => {
+                const btn = document.createElement('button'); btn.className = "opt-btn";
+                btn.textContent = opt; btn.onclick = (e) => { e.stopPropagation(); verificarRespuesta(opt); };
+                elOptionsBox.appendChild(btn);
+            });
+            startTimer();
+        }
+
+        function verificarRespuesta(elegida) {
+            if(state.terminado) return;
+            let d = misionesBanco[state.level];
+
+            if(elegida === d.ans) {
+                clearInterval(timerInterval);
+                laser = { activo: true, xS: canvas.width - 45, yS: canvas.height/2, xE: enemigo.x + 20, yE: enemigo.y + 20, f: 12 };
+                playSound('laser');
+                crearChispas(enemigo.x + 20, enemigo.y + 20, "#00ffcc");
+
+                state.score += 200 * state.level;
+                if(state.heroeElegido === 3) state.hp = Math.min(100, state.hp + 10); // Habilidad curación científica
+
+                state.level++;
+                Array.from(elOptionsBox.children).forEach(b => b.disabled = true);
+                elSpeech.innerHTML = "⚡ ¡RESPUESTA CORRECTA! Abriendo motor hiperespacial...";
+
+                setTimeout(() => { playSound('next'); cargarMision(); }, 1500);
+            } else {
+                state.intentos++; state.hp -= 15;
+                dmgFlash = { activo: true, f: 10 }; playSound('explosion');
+                crearChispas(canvas.width - 45, canvas.height/2, "#ff0055");
+                actualizarHUD();
+
+                if (state.hp > 0) {
+                    elSpeech.innerHTML = `💥 ¡ERROR EN COORDENADAS!<br><br>${d.q}`;
+                    if(state.intentos >= 1) elHint.textContent = "📟 Pista del Piloto: " + d.hint;
+                }
+            }
+        }
+
+        // --- DECORACIONES Y DINÁMICAS GRÁFICAS ---
+        function crearChispas(x, y, color) {
+            for(let i=0; i<12; i++) {
+                partículas.push({ x:x, y:y, vx:(Math.random()-0.5)*6, vy:(Math.random()-0.5)*6, life:18, color:color });
+            }
+        }
+
+        function lanzarMeteorito() {
+            if (meteoritos.length < 3 && Math.random() < 0.02) {
+                meteoritos.push({
+                    x: canvas.width + 40,
+                    y: Math.random() * (canvas.height - 40),
+                    speed: 2 + Math.random() * 3,
+                    size: 10 + Math.random() * 14
+                });
+            }
+        }
+
+        function drawRect(x, y, w, h, col) {
+            ctx.fillStyle = col; ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+        }
+
+        // --- BUCLE RETRO DE RENDER ---
+        function render() {
+            frame++; ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Color de fondo adaptativo según bloque de nivel
+            let bloque = Math.ceil(state.level / 6) || 1;
+            ctx.fillStyle = biomasFondos[bloque] || "#111424";
+            ctx.fillRect(0,0, canvas.width, canvas.height);
+
+            // Dibujar Estrellas Dinámicas
+            estrellas.forEach(s => {
+                let alpha = Math.abs(Math.sin(frame * s.speed + s.phase));
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+            });
+
+            // Meteoritos y Estelas de Fuego
+            lanzarMeteorito();
+            meteoritos.forEach((m, idx) => {
+                m.x -= m.speed;
+                if (frame % 4 === 0) {
+                    partículas.push({
+                        x: m.x + m.size, y: m.y + (m.size/2) + (Math.random()-0.5)*5,
+                        vx: m.speed * 0.5, vy: (Math.random()-0.5)*2,
+                        life: 10, color: "#ff5500"
+                    });
+                }
+                drawRect(m.x, m.y, m.size, m.size, "#5c4a43");
+                drawRect(m.x + 2, m.y + 2, m.size - 4, m.size - 4, "#3d302b");
+
+                if (m.x < -40) meteoritos.splice(idx, 1);
+            });
+
+            // Alien / Anomalía flotante
+            enemigo.y += enemigo.dirY * 0.8;
+            if(enemigo.y > canvas.height - 45 || enemigo.y < 15) enemigo.dirY *= -1;
+            
+            let oscY = Math.sin(frame * 0.1) * 3;
+            drawRect(enemigo.x, enemigo.y + oscY, 32, 32, "#000");
+            drawRect(enemigo.x + 4, enemigo.y + 4 + oscY, 24, 24, "#ff3b7a");
+            drawRect(enemigo.x + 12, enemigo.y + 12 + oscY, 8, 8, "#fff");
+
+            // Jugador pixel-art fijo (Lateral derecho responsivo)
+            if(state.iniciado) {
+                let playerY = (canvas.height / 2) - 16 + Math.sin(frame * 0.15) * 5;
+                let playerX = canvas.width - 45;
+                
+                if(frame % 3 === 0) {
+                    partículas.push({
+                        x: playerX + 28, y: playerY + 16,
+                        vx: 3, vy: (Math.random()-0.5)*2,
+                        life: 8, color: "#00ffcc"
+                    });
+                }
+
+                // Renderizado dinámico del Sprite del Jugador seleccionado
+                if (state.heroeElegido === 1) { // Robo-Héroe
+                    drawRect(playerX, playerY, 28, 28, "#5b5180");
+                    drawRect(playerX + 4, playerY + 4, 20, 20, "#7469a3");
+                    drawRect(playerX + 6, playerY + 8, 14, 8, "#0e0d1a");
+                    let ojoColor = (frame % 50 < 4) ? "#443b61" : "#00ffcc";
+                    drawRect(playerX + 8, playerY + 10, 4, 4, ojoColor);
+                } else { // Cazadora / Otros
+                    drawRect(playerX, playerY, 28, 28, "#251e3e");
+                    drawRect(playerX + 4, playerY + 4, 20, 20, "#4a3b80");
+                    drawRect(playerX + 8, playerY + 8, 6, 6, "#00ffcc");
+                }
+            }
+
+            // Actualizar Partículas
+            partículas.forEach((p, idx) => {
+                p.x += p.vx; p.y += p.vy; p.life--;
+                drawRect(p.x, p.y, 3, 3, p.color);
+                if(p.life <= 0) partículas.splice(idx, 1);
+            });
+
+            // Rayo Láser de impacto
+            if(laser.activo) {
+                ctx.strokeStyle = "#00ffcc"; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(laser.xS, laser.yS); ctx.lineTo(laser.xE, laser.yE); ctx.stroke();
+                laser.f--; if(laser.f <= 0) laser.activo = false;
+            }
+
+            // Flash de Daño
+            if(dmgFlash.activo) {
+                ctx.fillStyle = "rgba(255, 59, 122, 0.25)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                dmgFlash.f--; if(dmgFlash.f <= 0) dmgFlash.activo = false;
+            }
+
+            requestAnimationFrame(render);
+        }
+
+        resizeCanvas();
+        render();
+    </script>
+</body>
+</html>
